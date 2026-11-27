@@ -212,19 +212,19 @@ function ReelSlide({
       data-meme-id={meme.fileId}
       className="reels-snap-slide relative h-[100dvh] w-full flex items-center justify-center bg-black overflow-hidden select-none"
     >
-      {/* Centered 9:16 Cinema Frame */}
-      <div className="relative h-full w-full sm:max-w-[calc(100dvh*9/16)] sm:aspect-[9/16] bg-zinc-950 sm:border-x sm:border-white/[0.08] flex items-center justify-center overflow-hidden">
+      {/* Full-viewport centered Black Piano stage — never forces or distorts aspect ratio */}
+      <div className="relative h-full w-full bg-black flex items-center justify-center overflow-hidden">
         {hasError ? (
-          <div className="relative h-full w-full flex items-center justify-center p-6">
+          <div className="relative h-full w-full flex items-center justify-center p-6 bg-black">
             {meme.thumbnailUrl && (
               <img
                 src={meme.thumbnailUrl}
                 alt={meme.title}
                 referrerPolicy="no-referrer"
-                className="absolute inset-0 h-full w-full object-cover opacity-25 blur-md"
+                className="max-h-full max-w-full object-contain opacity-25 blur-md"
               />
             )}
-            <div className="liquid-glass relative z-10 rounded-3xl p-6 text-center max-w-xs space-y-4">
+            <div className="liquid-glass absolute z-10 rounded-3xl p-6 text-center max-w-xs space-y-4">
               <p className="font-display text-base font-semibold text-white">
                 Não foi possível carregar o vídeo
               </p>
@@ -242,34 +242,38 @@ function ReelSlide({
             </div>
           </div>
         ) : (
-          <video
-            ref={videoRef}
-            src={shouldPreload || isActive ? currentSrc : undefined}
-            poster={meme.thumbnailUrl || undefined}
-            loop
-            playsInline
-            muted={isMuted}
-            preload={isActive ? 'auto' : shouldPreload ? 'metadata' : 'none'}
+          <div
             onClick={handleVideoTap}
-            onError={handleVideoError}
-            onWaiting={() => setIsBuffering(true)}
-            onPlaying={() => setIsBuffering(false)}
-            onCanPlay={() => setIsBuffering(false)}
-            onTimeUpdate={(e) => {
-              const v = e.currentTarget;
-              setCurrentTime(v.currentTime);
-              if (v.duration > 0) {
-                setDuration(v.duration);
-                setProgress((v.currentTime / v.duration) * 100);
-              }
-            }}
-            onLoadedMetadata={(e) => {
-              if (e.currentTarget.duration > 0) {
-                setDuration(e.currentTarget.duration);
-              }
-            }}
-            className="h-full w-full object-cover cursor-pointer bg-black"
-          />
+            className="h-full w-full flex items-center justify-center bg-black cursor-pointer"
+          >
+            <video
+              ref={videoRef}
+              src={shouldPreload || isActive ? currentSrc : undefined}
+              poster={meme.thumbnailUrl || undefined}
+              loop
+              playsInline
+              muted={isMuted}
+              preload={isActive ? 'auto' : shouldPreload ? 'metadata' : 'none'}
+              onError={handleVideoError}
+              onWaiting={() => setIsBuffering(true)}
+              onPlaying={() => setIsBuffering(false)}
+              onCanPlay={() => setIsBuffering(false)}
+              onTimeUpdate={(e) => {
+                const v = e.currentTarget;
+                setCurrentTime(v.currentTime);
+                if (v.duration > 0) {
+                  setDuration(v.duration);
+                  setProgress((v.currentTime / v.duration) * 100);
+                }
+              }}
+              onLoadedMetadata={(e) => {
+                if (e.currentTarget.duration > 0) {
+                  setDuration(e.currentTarget.duration);
+                }
+              }}
+              className="h-full w-full object-contain bg-black"
+            />
+          </div>
         )}
 
         {/* Buffering Spinner (native InstaMemes style) */}
@@ -304,43 +308,42 @@ function ReelSlide({
           </div>
         )}
 
-        {/* Bottom Scrim for Legibility */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
-
-        {/* Bottom Metadata & Interactive Progress Bar */}
-        <div className="absolute inset-x-0 bottom-0 z-20 px-4 sm:px-5 pb-5 pt-4 pr-20 space-y-3">
-          <div className="space-y-1">
-            <h2 className="font-display text-base sm:text-lg font-bold text-white leading-snug line-clamp-2 drop-shadow">
-              {meme.title}
-            </h2>
-            <p className="text-xs text-zinc-300">
-              {meme.folderName} <span aria-hidden="true">·</span>{' '}
-              {formatDateLabel(meme.createdTime)}
-            </p>
-          </div>
-
-          {!hasError && (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] text-zinc-300 tabular-nums">
-                <span>{formatTime(currentTime)}</span>
-                <span>{formatTime(duration)}</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={0.2}
-                value={progress}
-                onChange={(e) => handleSeek(Number(e.target.value) / 100)}
-                aria-label="Progresso do vídeo"
-                className="tv-focus w-full h-1.5 cursor-pointer appearance-none rounded-full bg-white/25 accent-rose-500"
-              />
+        {/* Bottom Floating Liquid Glass Metadata & Interactive Progress Bar */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3 sm:px-6 pb-4 sm:pb-6 pr-20 sm:pr-24 flex justify-start">
+          <div className="pointer-events-auto liquid-glass w-full max-w-xl rounded-2xl px-4 py-3 space-y-2.5">
+            <div className="space-y-0.5">
+              <h2 className="font-display text-sm sm:text-base font-bold text-white leading-snug line-clamp-2">
+                {meme.title}
+              </h2>
+              <p className="text-xs text-zinc-400">
+                {meme.folderName} <span aria-hidden="true">·</span>{' '}
+                {formatDateLabel(meme.createdTime)}
+              </p>
             </div>
-          )}
+
+            {!hasError && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] text-zinc-300 tabular-nums">
+                  <span>{formatTime(currentTime)}</span>
+                  <span>{formatTime(duration)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={0.2}
+                  value={progress}
+                  onChange={(e) => handleSeek(Number(e.target.value) / 100)}
+                  aria-label="Progresso do vídeo"
+                  className="tv-focus w-full h-1.5 cursor-pointer appearance-none rounded-full bg-white/25 accent-rose-500"
+                />
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right-side Liquid Glass Action Rail */}
-        <div className="absolute right-3 sm:right-4 bottom-20 sm:bottom-24 z-30 flex flex-col items-center gap-3.5">
+        <div className="absolute right-3 sm:right-6 bottom-20 sm:bottom-10 z-30 flex flex-col items-center gap-3.5">
           {/* Like */}
           <div className="flex flex-col items-center gap-1">
             <button
@@ -423,7 +426,7 @@ function ReelSlide({
         </div>
 
         {/* Desktop & Smart TV Prev / Next Slide Buttons */}
-        <div className="hidden md:flex absolute right-4 top-24 z-30 flex-col gap-2">
+        <div className="hidden md:flex absolute right-6 top-24 z-30 flex-col gap-2">
           <button
             type="button"
             disabled={!canGoPrev}

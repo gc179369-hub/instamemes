@@ -44,26 +44,28 @@ function MemeCard({ meme, likeCount, commentCount, onSelect }: MemeCardProps) {
     <button
       type="button"
       onClick={onSelect}
-      className="tv-focus group relative aspect-[9/16] w-full overflow-hidden rounded-2xl bg-zinc-950 border border-white/[0.1] text-left transition-transform duration-200 hover:-translate-y-0.5 hover:border-white/25 focus-visible:scale-[1.03]"
+      className="tv-focus group relative aspect-[9/16] w-full overflow-hidden rounded-2xl bg-black border border-white/[0.1] text-left transition-transform duration-200 hover:-translate-y-0.5 hover:border-white/25 focus-visible:scale-[1.03]"
     >
-      {/* Thumbnail / Video Frame / Fallback */}
+      {/* Thumbnail / Video Frame / Fallback — centered object-contain over Black Piano */}
       {meme.thumbnailUrl && !imgFailed ? (
-        <img
-          src={meme.thumbnailUrl}
-          alt={meme.title}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-        />
+        <div className="h-full w-full flex items-center justify-center bg-black">
+          <img
+            src={meme.thumbnailUrl}
+            alt={meme.title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </div>
       ) : (
-        <div className="relative h-full w-full bg-gradient-to-br from-zinc-900 via-neutral-950 to-black flex items-center justify-center">
+        <div className="relative h-full w-full bg-black flex items-center justify-center">
           <video
             src={meme.streamUrl}
             muted
             playsInline
             preload="metadata"
-            className="h-full w-full object-cover opacity-80"
+            className="h-full w-full object-contain opacity-85"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}
