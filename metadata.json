@@ -1,0 +1,6 @@
+{
+  "name": "InstaMemes",
+  "description": "Feed vertical estilo Reels em Black Piano e Liquid Glass otimizado para Smart TVs e celulares, sincronizado com Google Drive e nuvem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

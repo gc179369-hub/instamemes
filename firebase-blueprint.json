@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "Folder": {
+      "title": "Folder",
+      "description": "A Google Drive folder added by a user to include its videos in the InstaMemes feed.",
+      "type": "object",
+      "properties": {
+        "folderId": {
+          "type": "string",
+          "description": "Extracted Google Drive folder ID.",
+          "minLength": 10,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Custom display name for the folder.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the folder was added."
+        }
+      },
+      "required": ["folderId", "name", "addedAt"]
+    },
+    "SingleVideo": {
+      "title": "SingleVideo",
+      "description": "A standalone MP4 or Google Drive video added directly by URL.",
+      "type": "object",
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "description": "Extracted Google Drive file ID or unique URL identifier.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the video.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Direct HTTPS stream URL for the HTML5 video player.",
+          "minLength": 8,
+          "maxLength": 1024,
+          "pattern": "^https://.*$"
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the video was added."
+        }
+      },
+      "required": ["fileId", "title", "streamUrl", "addedAt"]
+    },
+    "LikeCounter": {
+      "title": "LikeCounter",
+      "description": "Global atomic like counter per video ID.",
+      "type": "object",
+      "properties": {
+        "videoId": {
+          "type": "string",
+          "description": "Target video identifier matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Total number of likes (>= 0)."
+        }
+      },
+      "required": ["videoId", "count"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Public anonymous or nicknamed comment on a meme video.",
+      "type": "object",
+      "properties": {
+        "videoId": {
+          "type": "string",
+          "description": "Target video identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "description": "Optional nickname (defaults to Anônimo).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "text": {
+          "type": "string",
+          "description": "Comment body text.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the comment was created."
+        }
+      },
+      "required": ["videoId", "author", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/folders/{folderDocId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "User-submitted Google Drive folders synced across devices without authentication."
+    },
+    "/single_videos/{videoDocId}": {
+      "schema": { "$ref": "#/entities/SingleVideo" },
+      "description": "User-submitted standalone MP4 or Drive videos synced across devices without authentication."
+    },
+    "/likes/{videoId}": {
+      "schema": { "$ref": "#/entities/LikeCounter" },
+      "description": "Atomic like counts keyed by videoId."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Public comments associated with videos, ordered by createdAt."
+    }
+  }
+}

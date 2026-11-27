@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFolder(data) {
+      return data.keys().hasAll(['folderId', 'name', 'addedAt']) &&
+        data.keys().hasOnly(['folderId', 'name', 'addedAt']) &&
+        data.folderId is string &&
+        data.folderId.size() >= 10 &&
+        data.folderId.size() <= 128 &&
+        data.folderId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        data.addedAt == request.time;
+    }
+
+    function isValidSingleVideo(data) {
+      return data.keys().hasAll(['fileId', 'title', 'streamUrl', 'addedAt']) &&
+        data.keys().hasOnly(['fileId', 'title', 'streamUrl', 'addedAt']) &&
+        data.fileId is string &&
+        data.fileId.size() >= 3 &&
+        data.fileId.size() <= 128 &&
+        data.fileId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.streamUrl is string &&
+        data.streamUrl.size() >= 8 &&
+        data.streamUrl.size() <= 1024 &&
+        data.streamUrl.matches('^https://.*$') &&
+        data.addedAt == request.time;
+    }
+
+    function isValidLike(data, videoId) {
+      return data.keys().hasAll(['videoId', 'count']) &&
+        data.keys().hasOnly(['videoId', 'count']) &&
+        data.videoId == videoId &&
+        data.count is int &&
+        data.count >= 0;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['videoId', 'author', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['videoId', 'author', 'text', 'createdAt']) &&
+        isValidId(data.videoId) &&
+        data.author is string &&
+        data.author.size() >= 1 &&
+        data.author.size() <= 40 &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 500 &&
+        data.createdAt == request.time;
+    }
+
+    match /folders/{folderDocId} {
+      allow get: if isValidId(folderDocId);
+      allow list: if request.query.limit <= 200;
+      allow create: if isValidId(folderDocId) && isValidFolder(incoming());
+      allow update, delete: if false;
+    }
+
+    match /single_videos/{videoDocId} {
+      allow get: if isValidId(videoDocId);
+      allow list: if request.query.limit <= 200;
+      allow create: if isValidId(videoDocId) && isValidSingleVideo(incoming());
+      allow update, delete: if false;
+    }
+
+    match /likes/{videoId} {
+      allow get: if isValidId(videoId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(videoId) && isValidLike(incoming(), videoId) && incoming().count == 1;
+      allow update: if isValidId(videoId) &&
+        isValidLike(incoming(), videoId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['count']) &&
+        (incoming().count == existing().count + 1 ||
+         (existing().count > 0 && incoming().count == existing().count - 1));
+      allow delete: if false;
+    }
+
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if request.query.limit <= 200;
+      allow create: if isValidId(commentId) && isValidComment(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
